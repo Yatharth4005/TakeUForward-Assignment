@@ -212,13 +212,13 @@ export default function CalendarPage() {
               <LiveTimer />
             </div>
 
-            <div className="glass p-1 rounded-xl flex gap-1 shadow-sm border-white/5">
+            <div className="glass p-1 rounded-full flex gap-1 shadow-sm border-white/5">
               {['Month', 'Week', 'Year'].map((v) => (
                 <button
                   key={v}
                   onClick={() => setView(v)}
                   className={cn(
-                    "px-6 py-1.5 rounded-lg text-sm font-semibold transition-all",
+                    "px-6 py-1.5 rounded-full text-sm font-semibold transition-all",
                     view === v ? "bg-primary text-primary-foreground shadow-lg" : "text-muted-foreground hover:text-foreground"
                   )}
                 >
