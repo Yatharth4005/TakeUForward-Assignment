@@ -49,6 +49,7 @@ export function HeroSection({ currentDate, onPrevMonth, onNextMonth, view }: Her
             fill
             className="object-cover"
             priority
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 70vw, 933px"
           />
           
           {/* Overlay - Gradient & Glass */}
