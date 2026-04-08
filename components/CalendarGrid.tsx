@@ -157,7 +157,7 @@ export function CalendarGrid({
                 onDateChange(monthDate)
                 onViewChange('Month')
               }}
-              className="glass rounded-xl p-4 border border-border flex flex-col gap-3 cursor-pointer transition-colors hover:bg-muted/50 shadow-lg"
+              className="glass rounded-xl p-3 md:p-4 border border-border flex flex-col gap-2 md:gap-3 cursor-pointer transition-colors hover:bg-muted/50 shadow-lg"
             >
               <h3 className="text-sm font-bold text-primary tracking-wider uppercase">
                 {format(monthDate, 'MMMM')}
@@ -189,10 +189,14 @@ export function CalendarGrid({
 
   return (
     <div className="w-full glass rounded-2xl shadow-2xl overflow-hidden border-border">
-      <div className="grid grid-cols-7 border-b border-border bg-muted/30">
+      <div className={cn(
+        "grid grid-cols-7 border-b border-border bg-muted/30",
+        view === 'Week' && "hidden md:grid"
+      )}>
         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
-          <div key={day} className="py-3 text-center text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-            {day}
+          <div key={day} className="py-2 md:py-3 text-center text-[10px] md:text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            <span className="hidden md:inline">{day}</span>
+            <span className="md:hidden">{day.charAt(0)}</span>
           </div>
         ))}
       </div>
@@ -202,12 +206,19 @@ export function CalendarGrid({
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
-        className="grid grid-cols-7"
+        className={cn(
+          "grid",
+          view === 'Week' ? "grid-cols-1 md:grid-cols-7" : "grid-cols-7"
+        )}
       >
         {days.map((day, idx) => {
           const { isStart, isEnd, isBetween, isHoverEnd } = getDayStatus(day)
           const isToday = isSameDay(day, new Date())
           const isCurrentMonth = isSameMonth(day, currentDate)
+          
+          const hKeyFixed = `${day.getMonth() + 1}-${day.getDate()}`;
+          const hKeyFull = `${day.getFullYear()}-${day.getMonth() + 1}-${day.getDate()}`;
+          const holiday = HOLIDAYS[hKeyFull] || HOLIDAYS[hKeyFixed];
           
           return (
             <motion.div 
@@ -219,11 +230,11 @@ export function CalendarGrid({
               onMouseEnter={() => setHoverDate(day)}
               onMouseLeave={() => setHoverDate(null)}
               className={cn(
-                "relative h-20 border-r border-b border-border cursor-pointer transition-colors group",
+                "relative h-16 md:h-20 border-r border-b border-border cursor-pointer transition-colors group",
                 !isCurrentMonth && view === 'Month' && "bg-muted/5 text-muted-foreground/50",
                 "hover:bg-accent/50",
                 idx % 7 === 6 && "border-r-0",
-                view === 'Week' && "h-32" // Make week view cells taller
+                view === 'Week' && "h-24 md:h-32" // Make week view cells taller
               )}
             >
               {/* Range Highlight Background */}
@@ -259,49 +270,65 @@ export function CalendarGrid({
                 <div className="absolute inset-2 z-0 bg-primary/5 rounded-lg border border-primary/20 backdrop-blur-sm" />
               )}
 
-              {/* Date Number */}
-              <div className={cn("absolute top-3 left-3 z-10 flex items-center gap-2")}>
-                <motion.div 
-                  whileHover={{ scale: 1.15, y: -2 }}
-                  whileTap={{ scale: 0.95 }}
-                  transition={{ type: "spring", stiffness: 400, damping: 17 }}
-                  className={cn(
-                    "w-8 h-8 flex items-center justify-center rounded-full text-sm font-bold transition-all",
-                    (isStart || isEnd) ? "bg-primary text-primary-foreground shadow-lg" : isToday ? "text-primary bg-primary/10 border border-primary/30" : "text-foreground/90 group-hover:text-foreground",
-                    !isCurrentMonth && view === 'Month' && "text-foreground/20"
+              {/* Date & Holiday Container */}
+              <div className={cn("absolute top-1.5 left-1.5 md:top-3 md:left-3 z-10 flex flex-col items-start gap-1")}>
+                <div className="flex items-center gap-2">
+                  <motion.div 
+                    whileHover={{ scale: 1.15, y: -2 }}
+                    whileTap={{ scale: 0.95 }}
+                    transition={{ type: "spring", stiffness: 400, damping: 17 }}
+                    className={cn(
+                      "w-6 h-6 md:w-8 md:h-8 flex items-center justify-center rounded-full text-xs md:text-sm font-bold transition-all",
+                      (isStart || isEnd) ? "bg-primary text-primary-foreground shadow-lg" : isToday ? "text-primary bg-primary/10 border border-primary/30" : "text-foreground/90 group-hover:text-foreground",
+                      !isCurrentMonth && view === 'Month' && "text-foreground/20"
+                    )}
+                  >
+                    {format(day, 'd')}
+                  </motion.div>
+                  {view === 'Week' && (
+                    <div className="flex flex-col">
+                      <span className="text-[10px] md:text-xs font-bold uppercase tracking-wider opacity-60">
+                        {format(day, 'EEEE')}
+                      </span>
+                      <span className="text-[10px] opacity-40 font-normal hidden md:inline">{format(day, 'MMM')}</span>
+                    </div>
                   )}
-                >
-                  {format(day, 'd')}
-                </motion.div>
-                {view === 'Week' && (
-                  <span className="text-[10px] opacity-50 font-normal">{format(day, 'MMM')}</span>
+                </div>
+
+                {/* Mobile Holiday Marker (below date) */}
+                {holiday && (
+                  <motion.div 
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    className={cn(
+                      "md:hidden text-[6px] font-bold uppercase tracking-tighter px-1 rounded border leading-none z-20",
+                      view === 'Month' ? "max-w-[35px] truncate" : "max-w-none",
+                      holiday.toLowerCase().includes('holi') || holiday.toLowerCase().includes('diwali') 
+                        ? "text-orange-500/80 bg-orange-500/10 border-orange-500/20"
+                        : "text-yellow-500/80 bg-yellow-500/10 border-yellow-500/20"
+                    )}
+                  >
+                    {holiday}
+                  </motion.div>
                 )}
               </div>
 
-              {/* Holiday Marker */}
-              {(() => {
-                const hKeyFixed = `${day.getMonth() + 1}-${day.getDate()}`;
-                const hKeyFull = `${day.getFullYear()}-${day.getMonth() + 1}-${day.getDate()}`;
-                const holiday = HOLIDAYS[hKeyFull] || HOLIDAYS[hKeyFixed];
-                
-                if (holiday) {
-                  return (
-                    <motion.div 
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      className={cn(
-                        "absolute top-2 right-2 text-[8px] font-bold uppercase tracking-tighter px-1 rounded border",
-                        holiday.toLowerCase().includes('holi') || holiday.toLowerCase().includes('diwali') 
-                          ? "text-orange-500/80 bg-orange-500/10 border-orange-500/20"
-                          : "text-yellow-500/80 bg-yellow-500/10 border-yellow-500/20"
-                      )}
-                    >
-                      {holiday}
-                    </motion.div>
-                  );
-                }
-                return null;
-              })()}
+              {/* Desktop Holiday Marker (top right) */}
+              {holiday && (
+                <motion.div 
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  className={cn(
+                    "hidden md:block absolute top-2 right-2 text-[8px] font-bold uppercase tracking-tighter px-1 rounded border leading-none z-20",
+                    view === 'Month' ? "max-w-none" : "max-w-none",
+                    holiday.toLowerCase().includes('holi') || holiday.toLowerCase().includes('diwali') 
+                      ? "text-orange-500/80 bg-orange-500/10 border-orange-500/20"
+                      : "text-yellow-500/80 bg-yellow-500/10 border-yellow-500/20"
+                  )}
+                >
+                  {holiday}
+                </motion.div>
+              )}
 
               {/* Range End Icons */}
               {isStart && (
